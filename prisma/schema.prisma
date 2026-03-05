@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite" // Using sqlite for preview environment, replace with postgresql for production
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String?
+  phone        String?
+  status       String   @default("ACTIVE")
+  roleId       String
+  role         Role     @relation(fields: [roleId], references: [id])
+  
+  startupTeams StartupTeam[]
+  scorecards   Scorecard[]
+  mentorships  MentorAssignment[]
+  investments  Funding[]
+  articles     KnowledgeBase[]
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  
+  users       User[]
+  permissions RolePermission[]
+}
+
+model RolePermission {
+  id             String @id @default(uuid())
+  permissionName String
+  roleId         String
+  role           Role   @relation(fields: [roleId], references: [id])
+}
+
+model Startup {
+  id          String   @id @default(uuid())
+  name        String
+  domain      String?
+  description String?
+  
+  profile      StartupProfile?
+  teams        StartupTeam[]
+  applications Application[]
+  mentorships  MentorAssignment[]
+  fundings     Funding[]
+}
+
+model StartupProfile {
+  id                String  @id @default(uuid())
+  startupId         String  @unique
+  startup           Startup @relation(fields: [startupId], references: [id])
+  documentsUrl      String?
+  milestoneData     String?
+  onboardingStatus  String  @default("PENDING")
+  evaluationSummary String?
+}
+
+model StartupTeam {
+  id        String  @id @default(uuid())
+  startupId String
+  startup   Startup @relation(fields: [startupId], references: [id])
+  userId    String
+  user      User    @relation(fields: [userId], references: [id])
+  role      String
+}
+
+model Application {
+  id            String   @id @default(uuid())
+  startupId     String
+  startup       Startup  @relation(fields: [startupId], references: [id])
+  submittedAt   DateTime @default(now())
+  status        String   @default("APPLIED") // APPLIED, INTERVIEW, SELECTED, REJECTED
+  pitchDeckUrl  String?
+  financialsUrl String?
+  
+  scorecards    Scorecard[]
+}
+
+model Scorecard {
+  id            String   @id @default(uuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id])
+  judgeId       String
+  judge         User     @relation(fields: [judgeId], references: [id])
+  totalScore    Float    @default(0)
+  remarks       String?
+  
+  scores        EvaluationScore[]
+}
+
+model EvaluationCriteria {
+  id     String @id @default(uuid())
+  name   String
+  weight Float
+  
+  scores EvaluationScore[]
+}
+
+model EvaluationScore {
+  id          String   @id @default(uuid())
+  scorecardId String
+  scorecard   Scorecard @relation(fields: [scorecardId], references: [id])
+  criteriaId  String
+  criteria    EvaluationCriteria @relation(fields: [criteriaId], references: [id])
+  score       Float
+}
+
+model MentorAssignment {
+  id           String   @id @default(uuid())
+  mentorId     String
+  mentor       User     @relation(fields: [mentorId], references: [id])
+  startupId    String
+  startup      Startup  @relation(fields: [startupId], references: [id])
+  assignedDate DateTime @default(now())
+  status       String   @default("ACTIVE")
+}
+
+model Funding {
+  id          String   @id @default(uuid())
+  startupId   String
+  startup     Startup  @relation(fields: [startupId], references: [id])
+  investorId  String
+  investor    User     @relation(fields: [investorId], references: [id])
+  fundingDate DateTime @default(now())
+  amount      Float
+  fundingType String
+}
+
+model KnowledgeBase {
+  id        String   @id @default(uuid())
+  title     String
+  content   String
+  createdBy String
+  author    User     @relation(fields: [createdBy], references: [id])
+  createdAt DateTime @default(now())
+}
